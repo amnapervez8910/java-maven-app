@@ -9,9 +9,13 @@ pipeline {
     }
 
     stage('Test') {
+      when {
+        expression {
+          env.BRANCH_NAME == 'dev'
+        }
+      }
       steps {
         echo 'testing the application...'
-        error("Forcing failure in test stage")
       }
     }
 
