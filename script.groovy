@@ -1,14 +1,31 @@
-def buildApp() {
-    echo "App ${params.ENVIRONMENT}..."
-    echo 'building the application...'
+def runTest() {
+    echo "testing the application..."
+    sh 'mvn test'
 }
 
-def testApp() {
-    echo 'testing the application...'
+def buildJar() {
+    echo "building the application..."
+    sh 'mvn package'
+}
+
+def buildImage() {
+    echo "building the docker image..."
+    sh 'docker build -t amnapervez8910/java-maven-app:2.0 .'
+    sh 'docker tag amnapervez8910/java-maven-app:2.0 127.0.0.1:8007/java-maven-app:2.0'
 }
 
 def deployApp() {
-    echo "deploying version ${params.VERSION}"
+    echo 'deploying the application...'
+
+    withCredentials([usernamePassword(credentialsId: 'docker-hub-repo', passwordVariable: 'PASS', usernameVariable: 'USER')]) {
+        sh 'echo "$PASS" | docker login -u "$USER" --password-stdin'
+        sh 'docker push amnapervez8910/java-maven-app:2.0'
+    }
+
+    withCredentials([usernamePassword(credentialsId: 'nexus-docker-repo', passwordVariable: 'PASS', usernameVariable: 'USER')]) {
+        sh 'echo "$PASS" | docker login -u "$USER" --password-stdin 127.0.0.1:8007'
+        sh 'docker push 127.0.0.1:8007/java-maven-app:2.0'
+    }
 }
 
 return this
